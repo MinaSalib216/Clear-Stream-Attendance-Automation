@@ -1,4 +1,4 @@
-# Attendance Automation (Google Apps Script + Clearstream)
+# Clear Stream Attendance Automation
 
 A Google Apps Script system for running phone-number-based attendance check-in at recurring meetings, backed by a Google Sheet and synced with [Clearstream](https://www.getclearstream.com/) (an SMS/texting platform popular with churches and community groups).
 
