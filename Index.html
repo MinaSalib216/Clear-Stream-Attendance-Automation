@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+      * { box-sizing: border-box; }
+
+      /* Fill whatever frame Google gives us, however small. */
+      html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        background: #f7f7f7;
+        padding: 10px;
+        text-align: center;
+        -webkit-text-size-adjust: 100%;
+        overflow-y: auto;
+      }
+
+      .card {
+        background: white;
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 16px 14px;
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.10);
+      }
+
+      h2 {
+        margin: 0 0 6px;
+        font-size: 19px;
+        line-height: 1.2;
+      }
+
+      p.intro {
+        color: #555;
+        font-size: 13px;
+        line-height: 1.4;
+        margin: 0 0 12px;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px;
+        margin: 6px 0;
+        border: 1px solid #ccc;
+        border-radius: 9px;
+        font-size: 16px; /* 16px minimum stops iOS auto-zooming on focus */
+      }
+
+      button {
+        width: 100%;
+        padding: 14px;
+        margin-top: 10px;
+        background: #222;
+        color: white;
+        border: none;
+        border-radius: 9px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button:disabled { background: #888; cursor: default; }
+
+      #message {
+        margin-top: 12px;
+        font-size: 14px;
+        line-height: 1.4;
+        font-weight: 600;
+      }
+
+      #message.ok { color: #1a7f37; }
+      #message.warn { color: #9a6700; }
+      #message.err { color: #b42318; }
+
+      .new-here {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #eee;
+        font-size: 12px;
+        color: #666;
+        line-height: 1.4;
+      }
+
+      .new-here a {
+        display: block;
+        margin-top: 8px;
+        padding: 11px 14px;
+        background: #fff;
+        border: 1px solid #222;
+        border-radius: 9px;
+        color: #222;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card">
+      <h2>Servants Meeting Check-In</h2>
+      <p class="intro">Enter your phone number and last name to record your attendance.</p>
+
+      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone Number">
+      <input id="lastName" type="text" autocomplete="family-name" placeholder="Last Name">
+
+      <button id="submitBtn" onclick="submitCheckIn()">Check In</button>
+
+      <div id="message"></div>
+
+      <div class="new-here">
+        First time here? Register instead. That's all you need to do today.
+        <a id="imNewLink" href="#" target="_blank" rel="noopener">I'm new</a>
+      </div>
+    </div>
+
+    <script>
+      google.script.run
+        .withSuccessHandler(function (url) {
+          document.getElementById("imNewLink").href = url;
+        })
+        .getImNewUrl();
+
+      function setMessage(text, kind) {
+        const el = document.getElementById("message");
+        el.textContent = text;
+        el.className = kind || "";
+        // In a short frame the result can land below the fold, so bring it up.
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function submitCheckIn() {
+        const phone = document.getElementById("phone").value.trim();
+        const lastName = document.getElementById("lastName").value.trim();
+        const btn = document.getElementById("submitBtn");
+
+        if (!phone || !lastName) {
+          setMessage("Enter both your phone number and last name.", "err");
+          return;
+        }
+
+        btn.disabled = true;
+        setMessage("Checking you in...", "");
+
+        google.script.run
+          .withSuccessHandler(function (response) {
+            btn.disabled = false;
+
+            if (response.status === "success") {
+              setMessage(response.message, "ok");
+              document.getElementById("phone").value = "";
+              document.getElementById("lastName").value = "";
+            } else if (response.status === "duplicate") {
+              setMessage(response.message, "ok");
+            } else if (response.status === "not_found") {
+              setMessage(response.message, "warn");
+            } else {
+              setMessage(response.message, "err");
+            }
+          })
+          .withFailureHandler(function (error) {
+            btn.disabled = false;
+            setMessage("Couldn't reach the server. Check your signal and try again.", "err");
+          })
+          .checkIn(phone, lastName);
+      }
+    </script>
+  </body>
+</html>
